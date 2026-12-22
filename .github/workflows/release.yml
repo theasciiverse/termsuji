@@ -7,7 +7,8 @@
 #
 # termsuji is Go with CGO off, so it is static everywhere. GNU Go is built
 # by asciiverse/gnugo.sh: static in Alpine for Linux, natively on each
-# macOS runner, and cross-built with MinGW for Windows. An online-go.com
+# macOS runner, and cross-built for Windows (MinGW-w64 for x64,
+# llvm-mingw for ARM64). An online-go.com
 # OAuth client id in the OGS_CLIENT_ID secret turns on online play; without
 # one the build plays GNU Go only.
 
@@ -98,9 +99,21 @@ jobs:
           path: dist/*
 
   windows:
+    # cross-built on Linux: apt's MinGW-w64 for x64, llvm-mingw (pinned) for
+    # ARM64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, cross: x86_64-w64-mingw32, goarch: amd64 }
+          - { target: aarch64-pc-windows-gnu, cross: aarch64-w64-mingw32, goarch: arm64 }
     runs-on: ubuntu-24.04
     env:
-      TARGET: x86_64-pc-windows-gnu
+      TARGET: ${{ matrix.target }}
+      CROSS: ${{ matrix.cross }}
+      GOARCH_W: ${{ matrix.goarch }}
+      LLVM_MINGW: llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64
+      LLVM_MINGW_SHA256: a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,9 +131,18 @@ jobs:
       - name: Build and package
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 zip
-          CROSS=x86_64-w64-mingw32 asciiverse/gnugo.sh
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/termsuji.exe .
+          sudo apt-get install -y -qq zip
+          if [ "$CROSS" = x86_64-w64-mingw32 ]; then
+            sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          else
+            curl -fsSL -o "$RUNNER_TEMP/llvm-mingw.tar.xz" \
+              "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/$LLVM_MINGW.tar.xz"
+            echo "$LLVM_MINGW_SHA256  $RUNNER_TEMP/llvm-mingw.tar.xz" | sha256sum -c
+            tar -xJf "$RUNNER_TEMP/llvm-mingw.tar.xz" -C "$RUNNER_TEMP"
+            export PATH="$RUNNER_TEMP/$LLVM_MINGW/bin:$PATH"
+          fi
+          asciiverse/gnugo.sh
+          CGO_ENABLED=0 GOOS=windows GOARCH=$GOARCH_W go build -trimpath -ldflags="-s -w" -o build/termsuji.exe .
           file build/termsuji.exe stage/gnugo.exe
           asciiverse/package.sh "$TARGET" build/termsuji.exe
 

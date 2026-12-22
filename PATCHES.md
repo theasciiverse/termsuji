@@ -81,7 +81,8 @@ Wine (`genmove white` after E5: D4).
   this file and GNU Go's licence as `GNUGO-COPYING`.
 - `.github/workflows/release.yml`: static Linux (Alpine, x86-64 and
   ARM64), macOS (Intel and Apple silicon runners, each native) and Windows
-  x86-64 (Go cross-compiled, GNU Go with MinGW), plus SHA256SUMS and the
+  x86-64 and, since 0.2.0+20220810-av.2, ARM64 (Go cross-compiled, GNU Go
+  with MinGW-w64 for x64 and llvm-mingw 20261202 for ARM64), plus SHA256SUMS and the
   GNU Go source, on our tags only (`*-av.*`). An online-go.com client id in
   the `OGS_CLIENT_ID` secret turns on online play in the release; without
   one it plays GNU Go only.
