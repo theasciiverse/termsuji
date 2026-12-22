@@ -62,7 +62,29 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  # macOS: carried over unchanged from the previous release (Mac runners
+  # oversubscribed; this release changes only Windows). The real build is
+  # the macos job below, switched off: drop its `if: false` and put macos
+  # back in release's needs to bring it back.
+  macos-carry:
+    runs-on: ubuntu-24.04
+    env:
+      PREV: 0.2.0+20220810-av.1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Mac archives from the previous release
+        run: |
+          mkdir -p dist
+          gh release download "$PREV" -R "$GITHUB_REPOSITORY" -p '*-apple-darwin*' -D dist
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carried-apple-darwin
+          path: dist/*
+
   macos:
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -152,7 +174,7 @@ jobs:
           path: dist/*
 
   release:
-    needs: [linux, macos, windows]
+    needs: [linux, macos-carry, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

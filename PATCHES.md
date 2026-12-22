@@ -106,3 +106,7 @@ under Wine; termsuji itself is not run there. macOS: not built here.
 - **How to play it, at the top of README.md.** A short note on installing and
   starting it with av, or from a release archive; the original text follows
   unchanged.
+
+- macOS archives in 0.2.0+20220810-av.2 are carried over unchanged from 0.2.0+20220810-av.1 (Mac
+  runners oversubscribed; no Mac-side change). The workflow's macos-carry
+  job downloads them; the real macos job is kept, switched off.
